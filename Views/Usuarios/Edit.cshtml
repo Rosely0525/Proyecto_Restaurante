@@ -1,0 +1,50 @@
+﻿@model Proyecto_Restaurante.Models.EditarUsuarioRolesViewModel
+@{
+    ViewData["Title"] = "Modificar Rol de Usuario";
+}
+
+<div class="mb-4">
+    <h1 class="fw-bold" style="color: #2c1e1a;">
+        <i class="fas fa-user-shield me-2" style="color: #b83227;"></i>Asignar Rol
+    </h1>
+    <p class="text-muted">Modifica el nivel de acceso para el usuario <strong>@Model.Email</strong>.</p>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0" style="background-color: #fff;">
+            <div class="card-body">
+                <form asp-action="Edit" method="post">
+                    <input type="hidden" asp-for="UserId" />
+                    <input type="hidden" asp-for="Email" />
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold" style="color: #2c1e1a;">Correo Electrónico</label>
+                        <input asp-for="Email" class="form-control" disabled />
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold" style="color: #2c1e1a;">Seleccionar Rol del Sistema</label>
+                        <select asp-for="RoleSeleccionado" class="form-select">
+                            <option value="">-- Seleccione un rol --</option>
+                            @if (Model.RolesDisponibles != null)
+                            {
+                                @foreach (var rol in Model.RolesDisponibles)
+                                {
+                                    <option value="@rol">@rol</option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="fas fa-save me-1"></i> Guardar Cambios
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary px-3">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
