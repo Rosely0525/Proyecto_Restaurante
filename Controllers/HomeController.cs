@@ -27,21 +27,54 @@ namespace Proyecto_Restaurante.Controllers
             // 2. Estadísticas de Pedidos del Día
             var hoy = System.DateTime.Today;
 
-            // Filtrar los pedidos del día
             var pedidosHoyList = await _context.Pedidos
                 .Where(p => p.FechaHora >= hoy)
-                .ToListAsync(); // Trae los datos a memoria de forma asíncrona
+                .ToListAsync();
 
-            ViewBag.PedidosPendientes = pedidosHoyList.Count(p => p.Estado == "Pendiente" || p.Estado == "En Preparación");
-            ViewBag.PedidosPreparados = pedidosHoyList.Count(p => p.Estado == "Preparado");
+            ViewBag.PedidosPendientes = pedidosHoyList.Count(p => p.Estado == "Pendiente" || p.Estado == "En Preparacion" || p.Estado == "En Preparación");
+            ViewBag.PedidosPreparados = pedidosHoyList.Count(p => p.Estado == "Preparado" || p.Estado == "Listo");
 
-            // Ahora podemos usar Sum en memoria sin que falle SQLite
+            // Tu cálculo seguro de ventas para SQLite
             ViewBag.TotalVentasHoy = pedidosHoyList.Sum(p => p.Total);
 
             // 3. Productos activos en catálogo
             ViewBag.TotalProductos = await _context.Productos.CountAsync(p => p.Disponible);
 
-            return View();
+            // 4. Obtener los últimos pedidos para la tabla del Dashboard (incluyendo la Mesa)
+            var ultimosPedidos = await _context.Pedidos
+                .Include(p => p.Mesa)
+                .OrderByDescending(p => p.FechaHora)
+                .Take(5)
+                .ToListAsync();
+
+            // Pasamos 'ultimosPedidos' como modelo a la vista
+            return View(ultimosPedidos);
+        }
+
+        [Authorize(Roles = "Administrador")]
+        public async Task<IActionResult> ReporteVentas(DateTime? fechaInicio, DateTime? fechaFin)
+        {
+            // Por defecto, si no selecciona fechas, mostramos las ventas del mes actual
+            var inicio = fechaInicio ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+            var fin = fechaFin ?? DateTime.Today;
+
+            // Ajustamos 'fin' para incluir todo el día hasta las 23:59:59
+            var finAjustado = fin.Date.AddDays(1).AddTicks(-1);
+
+            // Consultar pedidos dentro del rango
+            var pedidos = await _context.Pedidos
+                .Include(p => p.Mesa)
+                .Where(p => p.FechaHora >= inicio && p.FechaHora <= finAjustado)
+                .OrderByDescending(p => p.FechaHora)
+                .ToListAsync(); // Traemos a memoria para SQLite
+
+            // Métricas del reporte
+            ViewBag.FechaInicio = inicio.ToString("yyyy-MM-dd");
+            ViewBag.FechaFin = fin.ToString("yyyy-MM-dd");
+            ViewBag.TotalVentas = pedidos.Sum(p => p.Total);
+            ViewBag.CantidadPedidos = pedidos.Count;
+
+            return View(pedidos);
         }
 
         public IActionResult Privacy()

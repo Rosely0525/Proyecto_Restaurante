@@ -19,7 +19,10 @@ public class PedidoController : Controller
     // GET: PEDIDOS
     public async Task<IActionResult> Index()    
     {
-        var applicationDbContext = _context.Pedidos.Include(p => p.Mesa);
+        var applicationDbContext = _context.Pedidos
+        .Include(p => p.Mesa)
+        .Where(p => p.Estado != "Entregado"); // <-- Oculta los ya entregados de la lista diaria activa
+
         return View(await applicationDbContext.ToListAsync());
     }
 
@@ -235,8 +238,8 @@ public class PedidoController : Controller
         var pedidosPendientes = await _context.Pedidos
             .Include(p => p.Mesa)
             .Include(p => p.Detalles)
-            .ThenInclude(d => d.Producto)
-            .Where(p => p.Estado == "Pendiente" || p.Estado == "En Preparación")
+                .ThenInclude(d => d.Producto) // <-- Esto es clave para traer el nombre del producto
+            .Where(p => p.Estado == "Pendiente" || p.Estado == "En Preparacion" || p.Estado == "En Preparación")
             .OrderBy(p => p.FechaHora)
             .ToListAsync();
 
@@ -247,18 +250,22 @@ public class PedidoController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Administrador, Cocina, Mesero")]
+    [HttpPost]
     public async Task<IActionResult> CambiarEstado(int id, string nuevoEstado)
     {
-        var pedido = await _context.Pedidos.FindAsync(id);
-        if (pedido == null)
+        var pedido = await _context.Pedidos.Include(p => p.Mesa).FirstOrDefaultAsync(p => p.Id == id);
+        if (pedido != null)
         {
-            return NotFound();
+            pedido.Estado = nuevoEstado;
+
+            // Si el pedido pasa a "Entregado", podemos liberar la mesa automáticamente si lo deseas
+            if (nuevoEstado == "Entregado" && pedido.Mesa != null)
+            {
+                pedido.Mesa.Estado = "Disponible";
+            }
+
+            await _context.SaveChangesAsync();
         }
-
-        pedido.Estado = nuevoEstado;
-        _context.Update(pedido);
-        await _context.SaveChangesAsync();
-
-        return RedirectToAction(nameof(Cocina));
+        return RedirectToAction(nameof(Cocina)); // O a la vista que corresponda
     }
 }

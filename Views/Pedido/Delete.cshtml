@@ -1,66 +1,45 @@
 @model Proyecto_Restaurante.Models.Pedido
 
 @{
-    ViewData["Title"] = "Delete";
+    ViewData["Title"] = "Eliminar Pedido";
 }
 
-<h1>Delete</h1>
+<div class="mb-4">
+    <h1 class="fw-bold" style="color: #2c1e1a;">
+        <i class="fas fa-exclamation-triangle me-2 text-danger"></i>Eliminar Pedido #@Model.Id
+    </h1>
+    <p class="text-muted">¿Estás seguro de que deseas eliminar este registro de comanda?</p>
+</div>
 
-<h3>Are you sure you want to delete this?</h3>
-<div>
-    <h4>Proyecto_Restaurante.Models.Pedido</h4>
-    <hr />
-    <dl class="row">
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.MesaId)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.MesaId)
-        </dd>
-    </dl>
-    <dl class="row">
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Mesa)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Mesa)
-        </dd>
-    </dl>
-    <dl class="row">
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.FechaHora)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.FechaHora)
-        </dd>
-    </dl>
-    <dl class="row">
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Estado)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Estado)
-        </dd>
-    </dl>
-    <dl class="row">
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Total)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Total)
-        </dd>
-    </dl>
-    <dl class="row">
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Detalles)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Detalles)
-        </dd>
-    </dl>
-    <form asp-action="Delete">
-        <input type="hidden" asp-for="Id" />
-        <input type="submit" value="Delete" class="btn btn-danger" /> |
-        <a asp-action="Index">Back to List</a>
-    </form>
+@if (Model.Estado == "Preparado" || Model.Estado == "Completado")
+{
+    <div class="alert alert-warning" role="alert">
+        <i class="fas fa-lock me-2"></i><strong>Atención:</strong> Este pedido ya se encuentra en estado <strong>@Model.Estado</strong>. No se recomienda eliminar pedidos procesados para mantener la integridad del reporte de ventas.
+    </div>
+}
+
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+        <dl class="row">
+            <dt class="col-sm-3">Mesa</dt>
+            <dd class="col-sm-9">@(Model.Mesa != null ? $"Mesa {Model.Mesa.Numero}" : "N/A")</dd>
+
+            <dt class="col-sm-3">Fecha y Hora</dt>
+            <dd class="col-sm-9">@Model.FechaHora.ToString("dd/MM/yyyy HH:mm")</dd>
+
+            <dt class="col-sm-3">Estado</dt>
+            <dd class="col-sm-9"><span class="badge bg-secondary">@Model.Estado</span></dd>
+
+            <dt class="col-sm-3">Total</dt>
+            <dd class="col-sm-9 fw-bold">Bs. @Model.Total</dd>
+        </dl>
+
+        <form asp-action="Delete">
+            <input type="hidden" asp-for="Id" />
+            <button type="submit" class="btn btn-danger">
+                <i class="fas fa-trash-alt me-1"></i> Sí, Eliminar Permanentemente
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary ms-2">Cancelar</a>
+        </form>
+    </div>
 </div>

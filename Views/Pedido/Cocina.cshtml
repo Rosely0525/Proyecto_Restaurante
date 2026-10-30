@@ -38,9 +38,9 @@
                         <ul class="list-unstyled mt-2 small text-secondary">
                             @if (item.Detalles != null)
                             {
-                                @foreach (var det in item.Detalles)
+                                @foreach (var detalle in item.Detalles)
                                 {
-                                    <li><i class="fas fa-check text-success me-1"></i> @det.Cantidad x Producto ID: @det.ProductoId</li>
+                                    <li>@detalle.Cantidad x @(detalle.Producto != null ? detalle.Producto.Nombre : $"Producto ID: {detalle.ProductoId}")</li>
                                 }
                             }
                         </ul>
