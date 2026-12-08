@@ -2,7 +2,7 @@
 
 @{
     ViewData["Title"] = "Crear Pedido";
-    var productos = ViewBag.Productos as List<Proyecto_Restaurante.Models.Producto> ?? new List<Proyecto_Restaurante.Models.Producto>();
+    var productos = ViewBag.Productos as IEnumerable<Proyecto_Restaurante.Models.Producto> ?? Enumerable.Empty<Proyecto_Restaurante.Models.Producto>();
 }
 
 <h2>Crear Nuevo Pedido</h2>
@@ -13,18 +13,18 @@
 
     <div class="row mb-3">
         <div class="col-md-6">
-            <label asp-for="MesaId" class="form-label font-weight-bold">Seleccionar Mesa</label>
-            <select asp-for="MesaId" class="form-select" asp-items="ViewBag.MesaId"></select>
+            <label asp-for="MesaId" class="form-label fw-bold">Seleccionar Mesa</label>
+            <select asp-for="MesaId" class="form-select" asp-items="ViewBag.MesaId">
+                <option value="">-- Seleccionar Mesa --</option>
+            </select>
+            <span asp-validation-for="MesaId" class="text-danger"></span>
         </div>
         <div class="col-md-6">
-            <label asp-for="Estado" class="form-label font-weight-bold"></label>
-            <select asp-for="Estado" class="form-select">
-                <option value="Pendiente">Pendiente</option>
-                <option value="En Preparacion">En Preparación</option>
-                <option value="Preparado">Preparado</option>
-                <option value="Entregado">Entregado</option>
-                <option value="Pagado">Pagado</option>
-            </select>
+            <label class="form-label fw-bold">Estado Inicial</label>
+            <div>
+                <span class="badge bg-warning text-dark fs-6">Pendiente</span>
+            </div>
+            <input type="hidden" asp-for="Estado" value="Pendiente" />
         </div>
     </div>
 
@@ -37,7 +37,7 @@
                     <option value="">-- Seleccionar Producto --</option>
                     @foreach (var prod in productos)
                     {
-                        <option value="@prod.Id" data-precio="@prod.Precio">@prod.Nombre ($@prod.Precio)</option>
+                        <option value="@prod.Id" data-precio="@prod.Precio">@prod.Nombre (@prod.Precio.ToString("0.00") Bs.)</option>
                     }
                 </select>
             </div>
@@ -51,7 +51,6 @@
         </div>
     </div>
 
-    <!-- Tabla dinámicamente poblada -->
     <table class="table table-bordered table-striped" id="tablaDetalles">
         <thead class="table-dark">
             <tr>
@@ -63,12 +62,11 @@
             </tr>
         </thead>
         <tbody>
-            <!-- Se llena con JS -->
         </tbody>
         <tfoot>
             <tr>
                 <th colspan="3" class="text-end">TOTAL:</th>
-                <th id="lblTotal">0.00Bs.</th>
+                <th id="lblTotal">0.00 Bs.</th>
                 <th></th>
             </tr>
         </tfoot>
@@ -84,44 +82,48 @@
 
 @section Scripts {
     <script>
-        let contadorIndex = 0;
-
         function agregarProducto() {
             const select = document.getElementById("selectProducto");
             const productoId = select.value;
-            const productoNombre = select.options[select.selectedIndex]?.text;
-            const precio = parseFloat(select.options[select.selectedIndex]?.getAttribute("data-precio") || 0);
-            const cantidad = parseInt(document.getElementById("inputCantidad").value) || 1;
+            const opcion = select.options[select.selectedIndex];
+            const textoCompleto = opcion?.text || "";
+            const precio = parseFloat(opcion?.getAttribute("data-precio") || 0);
+            const cantidad = parseInt(document.getElementById("inputCantidad").value, 10) || 1;
 
             if (!productoId) {
                 alert("Por favor selecciona un producto.");
                 return;
             }
 
+            if (cantidad < 1) {
+                alert("La cantidad debe ser al menos 1.");
+                return;
+            }
+
+            const nombreLimpio = textoCompleto.split(" (")[0];
             const subtotal = precio * cantidad;
             const tbody = document.querySelector("#tablaDetalles tbody");
 
             const fila = document.createElement("tr");
             fila.innerHTML = `
-                <td>
-                    ${productoNombre.split(' ($')[0]}
-                    <input type="hidden" name="Detalles[${contadorIndex}].ProductoId" value="${productoId}" />
-                </td>
-                <td>$${precio.toFixed(2)}
-                    <input type="hidden" name="Detalles[${contadorIndex}].PrecioUnitario" value="${precio}" />
-                </td>
-                <td>${cantidad}
-                    <input type="hidden" name="Detalles[${contadorIndex}].Cantidad" value="${cantidad}" />
-                </td>
-                <td class="col-subtotal" data-valor="${subtotal}">$${subtotal.toFixed(2)}</td>
-                <td>
-                    <button type="button" class="btn btn-danger btn-sm" onclick="eliminarFila(this)">Eliminar</button>
-                </td>
-            `;
+                        <td>
+                            ${nombreLimpio}
+                            <input type="hidden" name="productoIds" value="${productoId}" />
+                        </td>
+                        <td>${precio.toFixed(2)} Bs.</td>
+                        <td>
+                            ${cantidad}
+                            <input type="hidden" name="cantidades" value="${cantidad}" />
+                        </td>
+                        <td class="col-subtotal" data-valor="${subtotal}">${subtotal.toFixed(2)} Bs.</td>
+                        <td>
+                            <button type="button" class="btn btn-danger btn-sm" onclick="eliminarFila(this)">Eliminar</button>
+                        </td>
+                    `;
 
             tbody.appendChild(fila);
-            contadorIndex++;
             calcularTotal();
+
             select.value = "";
             document.getElementById("inputCantidad").value = "1";
         }
@@ -136,9 +138,8 @@
             document.querySelectorAll(".col-subtotal").forEach(td => {
                 total += parseFloat(td.getAttribute("data-valor") || 0);
             });
-            document.getElementById("lblTotal").innerText = "$" + total.toFixed(2);
-            // Enviar con coma para compatibilidad regional en .NET
-            document.getElementById("inputTotalHidden").value = total.toFixed(2).replace('.', ',');
+            document.getElementById("lblTotal").innerText = total.toFixed(2) + " Bs.";
+            document.getElementById("inputTotalHidden").value = total.toFixed(2).replace(".", ",");
         }
     </script>
 }

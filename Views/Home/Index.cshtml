@@ -96,7 +96,7 @@
         <div class="card shadow-sm border-0">
             <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                 <h5 class="fw-bold mb-0" style="color: #2c1e1a;">
-                    <i class="fas fa-clock me-2" style="color: #b83227;"></i>Últimas Comandas Registradas
+                    <i class="fas fa-clock me-2" style="color: #b83227;"></i>Últimos Pedidos Registrados
                 </h5>
                 <a asp-controller="Pedido" asp-action="Cocina" class="btn btn-sm btn-outline-dark">Ir a Cocina</a>
             </div>
@@ -124,13 +124,17 @@
                                         {
                                             <span class="badge bg-warning text-dark">Pendiente</span>
                                         }
-                                        else if (pedido.Estado == "En Preparacion" || pedido.Estado == "En Preparación")
+                                        else if (pedido.Estado == "Entregado")
                                         {
-                                            <span class="badge bg-info text-dark">En Preparación</span>
+                                            <span class="badge bg-primary">Entregado</span>
+                                        }
+                                        else if (pedido.Estado == "Pagado")
+                                        {
+                                            <span class="badge bg-success">Pagado</span>
                                         }
                                         else
                                         {
-                                            <span class="badge bg-success">Completado</span>
+                                            <span class="badge bg-secondary">@pedido.Estado</span>
                                         }
                                     </td>
                                 </tr>

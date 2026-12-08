@@ -42,21 +42,32 @@
                                 {
                                     <span class="badge bg-warning text-dark">Pendiente</span>
                                 }
-                                else if (p.Estado == "En Preparacion" || p.Estado == "En Preparación")
+                                else if (p.Estado == "Entregado")
                                 {
-                                    <span class="badge bg-info text-dark">En Preparación</span>
+                                    <span class="badge bg-primary">Entregado</span>
                                 }
-                                else if (p.Estado == "Preparado" || p.Estado == "Listo")
+                                else if (p.Estado == "Pagado")
                                 {
-                                    <span class="badge bg-primary">Preparado</span>
+                                    <span class="badge bg-success">Pagado</span>
                                 }
                                 else
                                 {
-                                    <span class="badge bg-success">@p.Estado</span>
+                                    <span class="badge bg-secondary">@p.Estado</span>
                                 }
                             </td>
                             <td class="fw-bold text-success">Bs. @p.Total</td>
                             <td class="text-end">
+                                @if (p.Estado == null || p.Estado.Trim().ToLower() != "pagado")
+                                {
+                                    <form asp-controller="Pedido" asp-action="CambiarEstado" method="post" class="d-inline me-1">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@p.Id" />
+                                        <input type="hidden" name="nuevoEstado" value="Pagado" />
+                                        <button type="submit" class="btn btn-sm btn-success" title="Marcar como Pagado y liberar mesa">
+                                            <i class="fas fa-cash-register"></i> Cobrar
+                                        </button>
+                                    </form>
+                                }
                                 <a asp-action="Details" asp-route-id="@p.Id" class="btn btn-sm btn-outline-info me-1">
                                     <i class="fas fa-eye"></i> Detalles
                                 </a>

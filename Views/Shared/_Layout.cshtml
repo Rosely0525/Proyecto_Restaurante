@@ -8,43 +8,74 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <style>
-        body {
-            background-color: #fbf6ef; /* Mismo fondo cálido institucional */
-            color: #2c1e1a;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
-        .navbar-joel {
-            background-color: #2c1e1a !important;
-            border-bottom: 3px solid #b83227;
-        }
-        .navbar-brand {
-            color: #f4c430 !important;
-            font-weight: bold;
-        }
-        .nav-link {
-            color: rgba(255,255,255,0.85) !important;
-        }
-        .nav-link:hover {
-            color: #f4c430 !important;
-        }
-        main {
-            flex: 1;
-        }
-        footer {
-            background-color: #2c1e1a;
-            color: #fff;
-            border-top: 2px solid #b83227;
-        }
+            body {
+                background-color: #fbf6ef;
+                color: #2c1e1a;
+                min-height: 100vh;
+                display: flex;
+                flex-direction: column;
+                position: relative;
+            }
+
+                body::after {
+                    content: "";
+                    position: fixed;
+                    top: 50%;
+                    left: 50%;
+                    transform: translate(-50%, -50%);
+                    width: 380px;
+                    height: 380px;
+                    background-image: url('/imagenes/LogoPollosVerdadero.png');
+                    background-repeat: no-repeat;
+                    background-position: center;
+                    background-size: contain;
+                    opacity: 0.08;
+                    pointer-events: none;
+                    z-index: 0;
+                }
+
+            header, .container, footer {
+                position: relative;
+                z-index: 1;
+            }
+
+            .navbar-joel {
+                background-color: #2c1e1a !important;
+                border-bottom: 3px solid #b83227;
+            }
+
+            .navbar-brand {
+                color: #f4c430 !important;
+                font-weight: bold;
+            }
+
+            .nav-link {
+                color: rgba(255,255,255,0.85) !important;
+            }
+
+                .nav-link:hover {
+                    color: #f4c430 !important;
+                }
+
+            main {
+                flex: 1;
+            }
+
+            footer {
+                background-color: #2c1e1a;
+                color: #fff;
+                border-top: 2px solid #b83227;
+            }
     </style>
 </head>
 <body>
     <header>
         <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark navbar-joel box-shadow mb-3">
             <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
-                    <i class="fas fa-drumstick-bite me-2"></i>Chicken's Joel
+                <a href="/" class="d-flex align-items-center mb-3 mb-md-0 me-md-auto text-decoration-none gap-2">
+                    <img src="~/imagenes/LogoPollosVerdadero.png" alt="Logo Chicken's Joel"
+                         style="width: 48px; height: 48px; object-fit: contain; border-radius: 50%; border: 2px solid #f4c430; box-shadow: 0 3px 10px rgba(0,0,0,0.35); background-color: #fbf6ef;" />
+                    <span class="fs-4 fw-bold brand-title">Chicken's Joel</span>
                 </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
                         aria-expanded="false" aria-label="Toggle navigation">
@@ -52,29 +83,32 @@
                 </button>
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
                     <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Inicio</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Privacy">Privacidad</a>
-                        </li>
-                        @if (User.IsInRole("Administrador") || User.IsInRole("Mesero"))
+                        @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <a class="nav-link" asp-controller="Mesa" asp-action="Index">Gestión de Mesas</a>
+                                <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Inicio</a>
                             </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Pedido" asp-action="Index">Gestión de Pedidos</a>
-                            </li>
-                        }
-                        @if (User.IsInRole("Administrador"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Producto" asp-action="Index">Menú de Productos</a>
-                            </li>
+                            @if (User.IsInRole("Administrador") || User.IsInRole("Mesero"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Mesa" asp-action="Index">Gestión de Mesas</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Pedido" asp-action="Index">Gestión de Pedidos</a>
+                                </li>
+                            }
+                            @if (User.IsInRole("Administrador"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Producto" asp-action="Index">Menú de Productos</a>
+                                </li>
+                            }
                         }
                     </ul>
-                    <partial name="_LoginPartial" />
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <partial name="_LoginPartial" />
+                    }
                 </div>
             </div>
         </nav>

@@ -11,6 +11,44 @@
     <p class="text-muted">Consulta los ingresos y pedidos registrados en un rango determinado.</p>
 </div>
 
+<!-- Resumen General por Defecto (Ventas Diarias y Totales) -->
+<div class="card border-0 shadow-sm mb-4" style="border-left: 4px solid #b83227 !important; background-color: #ffffff;">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0" style="color: #2c1e1a;">
+                <i class="fas fa-coins me-2" style="color: #b83227;"></i>Resumen General de Ventas (Pagadas)
+            </h5>
+            <span class="badge bg-light text-dark border">Totales globales</span>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="p-3 rounded border" style="background-color: #faf7f2;">
+                    <div class="text-muted small fw-bold text-uppercase">Ventas Diarias (Hoy)</div>
+                    <div class="fs-3 fw-bold text-success mt-1">
+                        Bs. @(((decimal?)ViewBag.VentasHoyMonto ?? 0m).ToString("N2"))
+                    </div>
+                    <div class="small text-muted">
+                        Pedidos cobrados hoy: <strong>@(ViewBag.VentasHoyCantidad ?? 0)</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="p-3 rounded border" style="background-color: #faf7f2;">
+                    <div class="text-muted small fw-bold text-uppercase">Ventas Totales (Todo el historial)</div>
+                    <div class="fs-3 fw-bold mt-1" style="color: #2c1e1a;">
+                        Bs. @(((decimal?)ViewBag.VentasTotalMonto ?? 0m).ToString("N2"))
+                    </div>
+                    <div class="small text-muted">
+                        Total pedidos cobrados: <strong>@(ViewBag.VentasTotalCantidad ?? 0)</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Formulario de Filtro por Rango de Fechas -->
 <div class="card shadow-sm border-0 mb-4">
     <div class="card-body">
@@ -71,38 +109,47 @@
         </h5>
     </div>
     <div class="card-body p-0">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table table-bordered table-hover align-middle">
             <thead class="table-light">
                 <tr>
                     <th>ID Pedido</th>
                     <th>Mesa</th>
                     <th>Fecha y Hora</th>
+                    <th>Detalle de Productos</th>
                     <th>Estado</th>
                     <th class="text-end">Monto Total</th>
                 </tr>
             </thead>
             <tbody>
-                @if (Model != null && Model.Any())
-                {
-                    @foreach (var p in Model)
-                    {
-                        <tr>
-                            <td class="fw-bold">#@p.Id</td>
-                            <td>@(p.Mesa != null ? $"Mesa {p.Mesa.Numero}" : "N/A")</td>
-                            <td>@p.FechaHora.ToString("dd/MM/yyyy HH:mm")</td>
-                            <td>
-                                <span class="badge bg-success">@p.Estado</span>
-                            </td>
-                            <td class="text-end fw-bold">Bs. @p.Total</td>
-                        </tr>
-                    }
-                }
-                else
+                @foreach (var pedido in Model)
                 {
                     <tr>
-                        <td colspan="5" class="text-center py-4 text-muted">
-                            No se encontraron registros de ventas en el rango de fechas seleccionado.
+                        <td class="fw-bold">#@pedido.Id</td>
+                        <td>@(pedido.Mesa != null ? $"Mesa {pedido.Mesa.Numero}" : "N/A")</td>
+                        <td>@pedido.FechaHora.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            @if (pedido.Detalles != null && pedido.Detalles.Any())
+                            {
+                                <ul class="list-unstyled mb-0 small">
+                                    @foreach (var det in pedido.Detalles)
+                                    {
+                                        var nombreProd = det.Producto?.Nombre ?? $"Producto #{det.ProductoId}";
+                                        var subtotal = det.Cantidad * det.PrecioUnitario;
+                                        <li>
+                                            <strong>@det.Cantidad x</strong> @nombreProd
+                                            <span class="text-muted">(@det.PrecioUnitario.ToString("0.00") Bs.)</span>
+                                            — <strong>@subtotal.ToString("0.00") Bs.</strong>
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">Sin detalle registrado</span>
+                            }
                         </td>
+                        <td><span class="badge bg-success">@pedido.Estado</span></td>
+                        <td class="text-end fw-bold">Bs. @pedido.Total.ToString("0.00")</td>
                     </tr>
                 }
             </tbody>

@@ -1,45 +1,58 @@
 @model Proyecto_Restaurante.Models.Producto
 
 @{
-    ViewData["Title"] = "Details";
+    ViewData["Title"] = "Detalles del Producto";
 }
 
-<h1>Details</h1>
-
-<div>
-    <h4>Producto</h4>
-    <hr />
-    <dl class="row">
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Nombre)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Nombre)
-        </dd>
-    </dl>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Precio)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Precio)
-        </dd>
-    </dl>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Categoria)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Categoria)
-        </dd>
-    </dl>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Disponible)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Disponible)
-        </dd>
-    </dl>
+<div class="mb-4">
+    <h1 class="fw-bold" style="color: #2c1e1a;">
+        <i class="fas fa-info-circle me-2" style="color: #b83227;"></i>Detalles del Producto
+    </h1>
+    <p class="text-muted">Información completa del platillo o bebida en el menú.</p>
 </div>
-<div>
-    <a asp-action="Edit" asp-route-id="@Model?.Id">Edit</a> |
-    <a asp-action="Index">Back to List</a>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0" style="border-top: 4px solid #b83227 !important;">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="fw-bold mb-0" style="color: #2c1e1a;">@Model.Nombre</h4>
+                    @if (Model.Disponible)
+                    {
+                        <span class="badge bg-success px-3 py-2">Disponible</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger px-3 py-2">No disponible</span>
+                    }
+                </div>
+
+                <hr class="my-3" />
+
+                <dl class="row mb-4">
+                    <dt class="col-sm-4 text-muted">Categoría</dt>
+                    <dd class="col-sm-8">
+                        <span class="badge bg-light text-dark border">@Model.Categoria</span>
+                    </dd>
+
+                    <dt class="col-sm-4 text-muted">Precio</dt>
+                    <dd class="col-sm-8 fw-bold text-success fs-5">Bs. @Model.Precio</dd>
+
+                    <dt class="col-sm-4 text-muted">Estado en Menú</dt>
+                    <dd class="col-sm-8">
+                        @(Model.Disponible ? "Habilitado para registrar en pedidos" : "Deshabilitado temporalmente para venta")
+                    </dd>
+                </dl>
+
+                <div class="d-flex gap-2">
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn text-white" style="background-color: #b83227;">
+                        <i class="fas fa-edit me-1"></i> Editar Producto
+                    </a>
+                    <a asp-action="Index" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-1"></i> Volver al Menú
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>

@@ -50,14 +50,24 @@ public class MesaController : Controller
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("Id,Numero,Capacidad,Estado")] Mesa mesa)
+    public async Task<IActionResult> Create(Mesa mesa)
     {
+        bool numeroExiste = await _context.Mesas
+            .AnyAsync(m => m.Numero == mesa.Numero);
+
+        if (numeroExiste)
+        {
+            ModelState.AddModelError(nameof(Mesa.Numero), "Ya existe una mesa registrada con este número.");
+        }
+
         if (ModelState.IsValid)
         {
             _context.Add(mesa);
             await _context.SaveChangesAsync();
+            TempData["MensajeExito"] = $"Mesa {mesa.Numero} creada correctamente.";
             return RedirectToAction(nameof(Index));
         }
+
         return View(mesa);
     }
 
@@ -82,11 +92,19 @@ public class MesaController : Controller
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, [Bind("Id,Numero,Capacidad,Estado")] Mesa mesa)
+    public async Task<IActionResult> Edit(int id, Mesa mesa)
     {
         if (id != mesa.Id)
         {
             return NotFound();
+        }
+
+        bool numeroDuplicado = await _context.Mesas
+            .AnyAsync(m => m.Numero == mesa.Numero && m.Id != mesa.Id);
+
+        if (numeroDuplicado)
+        {
+            ModelState.AddModelError(nameof(Mesa.Numero), "Ya existe otra mesa con este número.");
         }
 
         if (ModelState.IsValid)
@@ -95,20 +113,19 @@ public class MesaController : Controller
             {
                 _context.Update(mesa);
                 await _context.SaveChangesAsync();
+                TempData["MensajeExito"] = $"Mesa {mesa.Numero} actualizada correctamente.";
+                return RedirectToAction(nameof(Index));
             }
             catch (DbUpdateConcurrencyException)
             {
-                if (!MesaExists(mesa.Id))
+                if (!_context.Mesas.Any(e => e.Id == mesa.Id))
                 {
                     return NotFound();
                 }
-                else
-                {
-                    throw;
-                }
+                throw;
             }
-            return RedirectToAction(nameof(Index));
         }
+
         return View(mesa);
     }
 
@@ -130,22 +147,29 @@ public class MesaController : Controller
         return View(mesa);
     }
 
-    // POST: MESAS/Delete/5
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteConfirmed(int? id)
+    public async Task<IActionResult> DeleteConfirmed(int id)
     {
         var mesa = await _context.Mesas.FindAsync(id);
-        if (mesa != null)
+        if (mesa == null)
         {
-            _context.Mesas.Remove(mesa);
+            return NotFound();
         }
 
+        bool tienePedidos = await _context.Pedidos.AnyAsync(p => p.MesaId == id);
+        if (tienePedidos)
+        {
+            TempData["MensajeError"] = "No se puede eliminar esta mesa porque tiene historial de pedidos registrados.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        _context.Mesas.Remove(mesa);
         await _context.SaveChangesAsync();
+        TempData["MensajeExito"] = $"Mesa {mesa.Numero} eliminada correctamente.";
         return RedirectToAction(nameof(Index));
     }
-
-    private bool MesaExists(int? id)
+    private bool MesaExists(int id)
     {
         return _context.Mesas.Any(e => e.Id == id);
     }

@@ -1,27 +1,24 @@
 @model Proyecto_Restaurante.Models.Producto
 
 @{
-    ViewData["Title"] = "Gestionar Producto";
+    ViewData["Title"] = "Editar Producto";
 }
 
 <div class="mb-4">
     <h1 class="fw-bold" style="color: #2c1e1a;">
-        <i class="fas fa-utensils me-2" style="color: #b83227;"></i>
-        @(Model == null || Model.Id == 0 ? "Crear Nuevo Producto" : "Editar Producto")
+        <i class="fas fa-utensils me-2" style="color: #b83227;"></i>Editar Producto
     </h1>
-    <p class="text-muted">Ingresa los datos correspondientes para el menú.</p>
+    <p class="text-muted">Modifica los datos o el estado de disponibilidad del producto.</p>
 </div>
 
 <div class="row">
     <div class="col-md-6">
         <div class="card shadow-sm border-0">
             <div class="card-body">
-                <form asp-action="@(Model == null || Model.Id == 0 ? "Create" : "Edit")">
+                <form asp-action="Edit" method="post">
+                    @Html.AntiForgeryToken()
                     <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-                    @if (Model != null && Model.Id != 0)
-                    {
-                        <input type="hidden" asp-for="Id" />
-                    }
+                    <input type="hidden" asp-for="Id" />
 
                     <div class="mb-3">
                         <label asp-for="Nombre" class="form-label fw-bold"></label>
@@ -41,16 +38,18 @@
                         <span asp-validation-for="Categoria" class="text-danger"></span>
                     </div>
 
-                    <div class="form-check mb-4">
-                        <input class="form-check-input" asp-for="Disponible" />
-                        <label class="form-check-label fw-bold" asp-for="Disponible">
-                            Producto Disponible para Venta
-                        </label>
+                    <div class="mb-4">
+                        <label asp-for="Disponible" class="form-label fw-bold">Disponibilidad</label>
+                        <select asp-for="Disponible" class="form-select">
+                            <option value="true">Disponible</option>
+                            <option value="false">No disponible</option>
+                        </select>
+                        <span asp-validation-for="Disponible" class="text-danger"></span>
                     </div>
 
                     <div class="d-flex gap-2">
                         <button type="submit" class="btn text-white" style="background-color: #b83227;">
-                            <i class="fas fa-save me-1"></i> Guardar Producto
+                            <i class="fas fa-save me-1"></i> Guardar Cambios
                         </button>
                         <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
                     </div>

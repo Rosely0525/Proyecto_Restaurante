@@ -1,0 +1,145 @@
+﻿@page
+@model Proyecto_Restaurante.Areas.Identity.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "Iniciar Sesión";
+}
+
+<style>
+    .login-card {
+        max-width: 420px;
+        width: 100%;
+        background: #ffffff;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 12px 30px rgba(44, 30, 26, 0.14);
+        border: 1px solid rgba(44, 30, 26, 0.08);
+    }
+
+    .login-top-bar {
+        height: 6px;
+        background: linear-gradient(90deg, #b83227 0%, #f4c430 100%);
+    }
+
+    .login-logo {
+        width: 84px;
+        height: 84px;
+        object-fit: contain;
+        border-radius: 50%;
+        border: 3px solid #f4c430;
+        background-color: #fbf6ef;
+        box-shadow: 0 6px 14px rgba(44, 30, 26, 0.18);
+    }
+
+    .login-card .form-control {
+        padding: 0.65rem 0.85rem;
+        border-radius: 8px;
+        border-color: #d8cfc4;
+    }
+
+        .login-card .form-control:focus {
+            border-color: #b83227;
+            box-shadow: 0 0 0 0.2rem rgba(184, 50, 39, 0.18);
+        }
+
+    .btn-joel-login {
+        background-color: #b83227;
+        border-color: #b83227;
+        color: #fff;
+        font-weight: 600;
+        padding: 0.7rem 1rem;
+        border-radius: 8px;
+        transition: transform 0.15s ease, background-color 0.2s ease;
+    }
+
+        .btn-joel-login:hover {
+            background-color: #96251c;
+            border-color: #96251c;
+            color: #fff;
+            transform: translateY(-1px);
+        }
+</style>
+
+<div class="d-flex justify-content-center align-items-center py-4">
+    <div class="login-card">
+        <div class="login-top-bar"></div>
+        <div class="p-4 p-md-5">
+            <div class="text-center mb-4">
+                <img src="~/imagenes/LogoPollosVerdadero.png" alt="Logo Chicken's Joel" class="login-logo mb-3" />
+                <h3 class="fw-bold mb-1" style="color: #2c1e1a;">Chicken's Joel</h3>
+                <p class="text-muted small mb-0">Acceso al sistema de gestión</p>
+            </div>
+
+            <form id="account" method="post" asp-route-returnUrl="@Model.ReturnUrl">
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-3" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.Email" class="form-label fw-semibold small">Correo electrónico</label>
+                    <input asp-for="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="admin@restaurante.com" />
+                    <span asp-validation-for="Input.Email" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.Password" class="form-label fw-semibold small">Contraseña</label>
+                    <div class="input-group">
+                        <input asp-for="Input.Password" id="passwordInput" class="form-control" autocomplete="current-password" aria-required="true" placeholder="••••••••" />
+                        <button class="btn btn-outline-secondary" type="button" id="togglePasswordBtn"
+                                title="Mantén presionado para ver la contraseña" aria-label="Mostrar contraseña">
+                            <i class="bi bi-eye" id="togglePasswordIcon"></i>
+                            <span class="visually-hidden">Ver</span>
+                        </button>
+                    </div>
+                    <span asp-validation-for="Input.Password" class="text-danger small"></span>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input class="form-check-input" asp-for="Input.RememberMe" />
+                    <label class="form-check-label small" asp-for="Input.RememberMe">
+                        @Html.DisplayNameFor(m => m.Input.RememberMe)
+                    </label>
+                </div>
+
+                <button id="login-submit" type="submit" class="btn btn-joel-login w-100">
+                    Ingresar
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const input = document.getElementById("passwordInput");
+            const btn = document.getElementById("togglePasswordBtn");
+            const icon = document.getElementById("togglePasswordIcon");
+
+            if (!input || !btn) return;
+
+            function mostrarPassword(e) {
+                if (e.type === "touchstart") e.preventDefault();
+                input.type = "text";
+                if (icon) {
+                    icon.classList.remove("bi-eye");
+                    icon.classList.add("bi-eye-slash");
+                }
+            }
+
+            function ocultarPassword() {
+                input.type = "password";
+                if (icon) {
+                    icon.classList.remove("bi-eye-slash");
+                    icon.classList.add("bi-eye");
+                }
+            }
+
+            btn.addEventListener("mousedown", mostrarPassword);
+            window.addEventListener("mouseup", ocultarPassword);
+            btn.addEventListener("mouseleave", ocultarPassword);
+
+            btn.addEventListener("touchstart", mostrarPassword, { passive: false });
+            btn.addEventListener("touchend", ocultarPassword);
+            btn.addEventListener("touchcancel", ocultarPassword);
+        })();
+    </script>
+}

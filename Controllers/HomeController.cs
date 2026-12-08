@@ -2,12 +2,13 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Proyecto_Restaurante.Data;
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 
 namespace Proyecto_Restaurante.Controllers
 {
-    [Authorize] // Exige estar autenticado para ver el Dashboard
+    [Authorize]
     public class HomeController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -19,62 +20,89 @@ namespace Proyecto_Restaurante.Controllers
 
         public async Task<IActionResult> Index()
         {
-            // 1. Estadísticas de Mesas
-            ViewBag.TotalMesas = await _context.Mesas.CountAsync();
-            ViewBag.MesasOcupadas = await _context.Mesas.CountAsync(m => m.Estado == "Ocupada");
-            ViewBag.MesasDisponibles = await _context.Mesas.CountAsync(m => m.Estado == "Disponible");
+            // 1. Estadísticas de Mesas (Libre, Reservada, Ocupada)
+            var mesas = await _context.Mesas.ToListAsync();
+            ViewBag.TotalMesas = mesas.Count;
+            ViewBag.MesasOcupadas = mesas.Count(m => m.Estado != null && m.Estado.Trim().ToLower() == "ocupada");
+            ViewBag.MesasReservadas = mesas.Count(m => m.Estado != null && m.Estado.Trim().ToLower() == "reservada");
+            ViewBag.MesasDisponibles = mesas.Count(m => m.Estado != null && m.Estado.Trim().ToLower() == "libre");
+            ViewBag.MesasLibres = ViewBag.MesasDisponibles;
 
-            // 2. Estadísticas de Pedidos del Día
-            var hoy = System.DateTime.Today;
-
+            // 2. Pedidos pendientes activos y ventas pagadas de hoy
+            var hoy = DateTime.Today;
             var pedidosHoyList = await _context.Pedidos
                 .Where(p => p.FechaHora >= hoy)
                 .ToListAsync();
 
-            ViewBag.PedidosPendientes = pedidosHoyList.Count(p => p.Estado == "Pendiente" || p.Estado == "En Preparacion" || p.Estado == "En Preparación");
-            ViewBag.PedidosPreparados = pedidosHoyList.Count(p => p.Estado == "Preparado" || p.Estado == "Listo");
+            ViewBag.PedidosPendientes = await _context.Pedidos
+                .CountAsync(p => p.Estado != null && p.Estado.Trim().ToLower() == "pendiente");
 
-            // Tu cálculo seguro de ventas para SQLite
-            ViewBag.TotalVentasHoy = pedidosHoyList.Sum(p => p.Total);
+            ViewBag.TotalVentasHoy = pedidosHoyList
+                .Where(p => p.Estado != null && p.Estado.Trim().ToLower() == "pagado")
+                .Sum(p => p.Total);
 
             // 3. Productos activos en catálogo
             ViewBag.TotalProductos = await _context.Productos.CountAsync(p => p.Disponible);
 
-            // 4. Obtener los últimos pedidos para la tabla del Dashboard (incluyendo la Mesa)
+            // 4. Últimos pedidos para la tabla del Dashboard (incluyendo la Mesa)
             var ultimosPedidos = await _context.Pedidos
                 .Include(p => p.Mesa)
                 .OrderByDescending(p => p.FechaHora)
                 .Take(5)
                 .ToListAsync();
 
-            // Pasamos 'ultimosPedidos' como modelo a la vista
             return View(ultimosPedidos);
         }
 
         [Authorize(Roles = "Administrador")]
         public async Task<IActionResult> ReporteVentas(DateTime? fechaInicio, DateTime? fechaFin)
         {
-            // Por defecto, si no selecciona fechas, mostramos las ventas del mes actual
             var inicio = fechaInicio ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
             var fin = fechaFin ?? DateTime.Today;
 
-            // Ajustamos 'fin' para incluir todo el día hasta las 23:59:59
+            var inicioAjustado = inicio.Date;
             var finAjustado = fin.Date.AddDays(1).AddTicks(-1);
 
-            // Consultar pedidos dentro del rango
-            var pedidos = await _context.Pedidos
+            // Todos los pedidos pagados (para métricas por defecto: hoy y total general)
+            var todosPagados = await _context.Pedidos
+                .Where(p => p.Estado != null && p.Estado.Trim().ToLower() == "pagado")
+                .ToListAsync();
+
+            var hoy = DateTime.Today;
+            var manana = hoy.AddDays(1);
+
+            var ventasHoyMonto = todosPagados
+                .Where(p => p.FechaHora >= hoy && p.FechaHora < manana)
+                .Sum(p => p.Total);
+
+            var ventasHoyCantidad = todosPagados
+                .Count(p => p.FechaHora >= hoy && p.FechaHora < manana);
+
+            var ventasTotalHistoricoMonto = todosPagados.Sum(p => p.Total);
+            var ventasTotalHistoricoCantidad = todosPagados.Count;
+
+            // Pedidos pagados dentro del rango seleccionado con su detalle de productos
+            var pedidosFiltrados = await _context.Pedidos
                 .Include(p => p.Mesa)
-                .Where(p => p.FechaHora >= inicio && p.FechaHora <= finAjustado)
+                .Include(p => p.Detalles)
+                    .ThenInclude(d => d.Producto)
+                .Where(p => p.FechaHora >= inicioAjustado && p.FechaHora <= finAjustado)
+                .Where(p => p.Estado != null && p.Estado.Trim().ToLower() == "pagado")
                 .OrderByDescending(p => p.FechaHora)
-                .ToListAsync(); // Traemos a memoria para SQLite
+                .ToListAsync();
 
-            // Métricas del reporte
-            ViewBag.FechaInicio = inicio.ToString("yyyy-MM-dd");
-            ViewBag.FechaFin = fin.ToString("yyyy-MM-dd");
-            ViewBag.TotalVentas = pedidos.Sum(p => p.Total);
-            ViewBag.CantidadPedidos = pedidos.Count;
+            ViewBag.FechaInicio = inicioAjustado.ToString("yyyy-MM-dd");
+            ViewBag.FechaFin = fin.Date.ToString("yyyy-MM-dd");
 
-            return View(pedidos);
+            ViewBag.VentasHoyMonto = ventasHoyMonto;
+            ViewBag.VentasHoyCantidad = ventasHoyCantidad;
+            ViewBag.VentasTotalMonto = ventasTotalHistoricoMonto;
+            ViewBag.VentasTotalCantidad = ventasTotalHistoricoCantidad;
+
+            ViewBag.TotalVentas = pedidosFiltrados.Sum(p => p.Total);
+            ViewBag.CantidadPedidos = pedidosFiltrados.Count;
+
+            return View(pedidosFiltrados);
         }
 
         public IActionResult Privacy()

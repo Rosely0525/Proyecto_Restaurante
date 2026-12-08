@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +15,7 @@ public class ProductoController : Controller
     }
 
     // GET: PRODUCTOS
-    public async Task<IActionResult> Index()    
+    public async Task<IActionResult> Index()
     {
         return View(await _context.Productos.ToListAsync());
     }
@@ -50,12 +49,16 @@ public class ProductoController : Controller
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("Id,Nombre,Precio,Categoria,Disponible")] Producto producto)
+    public async Task<IActionResult> Create([Bind("Id,Nombre,Precio,Categoria")] Producto producto)
     {
+        producto.Disponible = true;
+        ModelState.Remove(nameof(Producto.Disponible));
+
         if (ModelState.IsValid)
         {
             _context.Add(producto);
             await _context.SaveChangesAsync();
+            TempData["MensajeExito"] = $"Producto \"{producto.Nombre}\" agregado correctamente al menú.";
             return RedirectToAction(nameof(Index));
         }
         return View(producto);
@@ -95,6 +98,7 @@ public class ProductoController : Controller
             {
                 _context.Update(producto);
                 await _context.SaveChangesAsync();
+                TempData["MensajeExito"] = $"Producto \"{producto.Nombre}\" actualizado correctamente.";
             }
             catch (DbUpdateConcurrencyException)
             {
@@ -138,10 +142,12 @@ public class ProductoController : Controller
         var producto = await _context.Productos.FindAsync(id);
         if (producto != null)
         {
+            var nombreProducto = producto.Nombre;
             _context.Productos.Remove(producto);
+            await _context.SaveChangesAsync();
+            TempData["MensajeExito"] = $"Producto \"{nombreProducto}\" eliminado del menú.";
         }
 
-        await _context.SaveChangesAsync();
         return RedirectToAction(nameof(Index));
     }
 
