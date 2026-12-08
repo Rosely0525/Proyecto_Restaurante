@@ -133,6 +133,73 @@ namespace Proyecto_Restaurante.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        // GET: Usuarios/CambiarPassword/5
+        [HttpGet]
+        public async Task<IActionResult> CambiarPassword(string id)
+        {
+            if (string.IsNullOrWhiteSpace(id)) return NotFound();
+
+            var user = await _userManager.FindByIdAsync(id);
+            if (user == null) return NotFound();
+
+            ViewBag.UsuarioId = user.Id;
+            ViewBag.UsuarioEmail = user.Email;
+            return View();
+        }
+
+        // POST: Usuarios/CambiarPassword/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CambiarPassword(string id, string nuevaPassword, string confirmarPassword)
+        {
+            if (string.IsNullOrWhiteSpace(id)) return NotFound();
+
+            var user = await _userManager.FindByIdAsync(id);
+            if (user == null) return NotFound();
+
+            ViewBag.UsuarioId = user.Id;
+            ViewBag.UsuarioEmail = user.Email;
+
+            if (string.IsNullOrWhiteSpace(nuevaPassword) || nuevaPassword.Length < 6)
+            {
+                ModelState.AddModelError(string.Empty, "La nueva contraseña debe tener al menos 6 caracteres.");
+                return View();
+            }
+
+            if (nuevaPassword != confirmarPassword)
+            {
+                ModelState.AddModelError(string.Empty, "Las contraseñas no coinciden.");
+                return View();
+            }
+
+            if (await _userManager.HasPasswordAsync(user))
+            {
+                var removeResult = await _userManager.RemovePasswordAsync(user);
+                if (!removeResult.Succeeded)
+                {
+                    foreach (var error in removeResult.Errors)
+                    {
+                        ModelState.AddModelError(string.Empty, error.Description);
+                    }
+                    return View();
+                }
+            }
+
+            var addResult = await _userManager.AddPasswordAsync(user, nuevaPassword);
+            if (addResult.Succeeded)
+            {
+                TempData["MensajeExito"] = $"Contraseña actualizada correctamente para {user.Email}.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            foreach (var error in addResult.Errors)
+            {
+                ModelState.AddModelError(string.Empty, error.Description);
+            }
+
+            return View();
+        }
+
         // POST: Usuarios/Delete/5
         [HttpPost]
         [ValidateAntiForgeryToken]

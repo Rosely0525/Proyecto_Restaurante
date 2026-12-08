@@ -25,6 +25,14 @@
     </div>
 }
 
+@if (TempData["MensajeExito"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["MensajeExito"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
 <div class="card shadow-sm border-0" style="background-color: #fff;">
     <div class="card-body">
         <table class="table table-hover align-middle">
@@ -58,6 +66,10 @@
                         <td class="text-end">
                             <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-dark btn-sm me-1">
                                 <i class="fas fa-user-tag me-1"></i> Cambiar Rol
+                            </a>
+
+                            <a asp-action="CambiarPassword" asp-route-id="@item.Id" class="btn btn-outline-warning btn-sm me-1 text-dark">
+                                <i class="fas fa-key me-1"></i> Cambiar Contraseña
                             </a>
 
                             @if (item.Email != "admin@restaurante.com")
